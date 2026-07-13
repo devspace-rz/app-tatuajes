@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Citas</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { color: #ff4a4a; margin-bottom: 20px; }
+        .contenedor { width: 100%; max-width: 900px; }
+        
+        /* Login simple */
+        #loginBox {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            text-align: center;
+            margin-top: 50px;
+        }
+        input {
+            padding: 10px;
+            width: 200px;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background-color: #2a2a2a;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #ff4a4a;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin-left: 10px;
+        }
+        button:hover { background-color: #e03e3e; }
+
+        /* Tabla de Citas */
+        .oculto { display: none !important; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            margin-top: 20px;
+        }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #2a2a2a; color: #ff4a4a; font-weight: bold; }
+        tr:hover { background-color: #252525; }
+        
+        /* Botón de WhatsApp */
+        .btn-ws {
+            background-color: #25D366;
+            color: white;
+            padding: 6px 12px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-block;
+        }
+        .btn-ws:hover { background-color: #20ba5a; }
+    </style>
+</head>
+<body>
+
+    <div id="loginBox">
+        <h2>🔒 Panel Privado</h2>
+        <p>Introduce la clave de acceso para ver las citas:</p>
+        <input type="password" id="claveInput" placeholder="Contraseña">
+        <button onclick="verificarClave()">Entrar</button>
+    </div>
+
+    <div id="panelAdmin" class="contenedor oculto">
+        <h1>📋 Control de Citas Registradas</h1>
+        <p>Lista de clientes que han agendado desde la web en tiempo real:</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Cliente</th>
+                    <th>Zona Cuerpo</th>
+                    <th>WhatsApp</th>
+                </tr>
+            </thead>
+            <tbody id="tablaCitas">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE TU SUPABASE (Idéntica a tu app.js)
+        const URL_SUPABASE = "https://gvsdufimgilqislimsuj.supabase.co";
+        const KEY_SUPABASE = "sb_publishable_RaOIql7imrr4rsUa0LmMaQ_IYvKHs_y";
+        const supabaseClient = supabase.createClient(URL_SUPABASE, KEY_SUPABASE);
+
+        // CONTRASEÑA SECRETISIMA (Cámbiala aquí si quieres otra)
+        const CLAVE_SECRETA = "tattooadmin2026";
+
+        function verificarClave() {
+            const input = document.getElementById('claveInput').value;
+            if (input === CLAVE_SECRETA) {
+                document.getElementById('loginBox').classList.add('oculto');
+                document.getElementById('panelAdmin').classList.remove('oculto');
+                cargarCitas();
+            } else {
+                alert('Contraseña incorrecta. Inténtalo de nuevo.');
+            }
+        }
+
+        async function cargarCitas() {
+            try {
+                // Jalamos todas las citas ordenadas por la fecha de la cita
+                const { data: citas, error } = await supabaseClient
+                    .from('citas')
+                    .select('*')
+                    .order('fecha_hora', { ascending: true });
+
+                if (error) throw error;
+
+                const tabla = document.getElementById('tablaCitas');
+                tabla.innerHTML = ''; // Limpiamos la tabla por si acaso
+
+                if (citas.length === 0) {
+                    tabla.innerHTML = `<tr><td colspan="4" style="text-align:center;">No hay citas registradas todavía.</td></tr>`;
+                    return;
+                }
+
+                // Recorremos las citas y las metemos a la tabla HTML
+                citas.forEach(cita => {
+                    const fila = document.createElement('tr');
+                    
+                    // Creamos un enlace directo para que al darle clic le abra el chat de WhatsApp al tatuador
+                    const linkWhatsApp = `https://wa.me/${cita.telefono}`;
+
+                    fila.innerHTML = `
+                        <td><strong>${cita.fecha_hora}</strong></td>
+                        <td>${cita.nombre}</td>
+                        <td>${cita.zona_cuerpo}</td>
+                        <td>
+                            <a href="${linkWhatsApp}" target="_blank" class="btn-ws">
+                                💬 Enviar mensaje (${cita.telefono})
+                            </a>
+                        </td>
+                    `;
+                    tabla.appendChild(fila);
+                });
+
+            } catch (error) {
+                console.error('Error al cargar datos:', error.message);
+                alert('Error al conectar con la base de datos.');
+            }
+        }
+    </script>
+</body>
+</html>
