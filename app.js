@@ -1,6 +1,6 @@
 // CONFIGURACIÓN DE SUPABASE (Reemplaza estos datos con los tuyos)
-const SUPABASE_URL = https://gvsdufimgilqislimsuj.supabase.co/rest/v1/;
-const SUPABASE_KEY = sb_publishable_RaOIql7imrr4rsUa0LmMaQ_IYvKHs_y;
+const SUPABASE_URL = "https://gvsdufimgilqislimsuj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RaOIql7imrr4rsUa0LmMaQ_IYvKHs_y";
 
 // Inicializamos el cliente de Supabase de forma global
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
